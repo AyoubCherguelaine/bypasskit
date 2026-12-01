@@ -1,5 +1,6 @@
 import json as _json
 import logging
+import os
 import random
 import time
 from urllib.parse import urlencode, urlsplit
@@ -33,12 +34,32 @@ class BrowserTransport:
         self.timeout = timeout
         self._pw = self._ctx = self._page = None
 
+    @staticmethod
+    def _clear_stale_singleton_lock(user_data_dir: str) -> None:
+        lock = os.path.join(user_data_dir, "SingletonLock")
+        if not os.path.islink(lock):
+            return
+        try:
+            target = os.readlink(lock)
+            pid_str = target.rsplit("-", 1)[-1]
+            if not pid_str.isdigit():
+                return
+            os.kill(int(pid_str), 0)
+        except ProcessLookupError:
+            for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+                p = os.path.join(user_data_dir, name)
+                if os.path.lexists(p):
+                    os.unlink(p)
+        except OSError:
+            pass
+
     def _ensure(self, proxy=None):
         global _warned_chrome_fallback
         if self._page:
             return
         from playwright.sync_api import sync_playwright
 
+        self._clear_stale_singleton_lock(self.user_data_dir)
         pw = sync_playwright().start()
         ctx = None
         try:
@@ -60,6 +81,12 @@ class BrowserTransport:
             try:
                 ctx = pw.chromium.launch_persistent_context(channel="chrome", **opts)
             except Exception as e:
+                msg = str(e)
+                if "ProcessSingleton" in msg or "SingletonLock" in msg:
+                    raise TransportError(
+                        f"Browser profile directory {self.user_data_dir!r} is already in use "
+                        "by another running Chrome/Chromium instance."
+                    ) from e
                 if not _warned_chrome_fallback:
                     _log.warning(
                         "Chrome channel unavailable (%s); falling back to bundled Chromium. "

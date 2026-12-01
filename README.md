@@ -56,17 +56,22 @@ with Session(policies=pol, solver=ManualSolver(), headless=False) as s:
 
 ## Usage
 
-### Default Session (Browser-Only)
+### Playwright Session (Browser-Only)
 
-Without a custom `PolicyMap`, `Session` defaults to `ladder=("browser",)`, `max_attempts=5`, and persists cookies and browser state per domain in `.bkstate`:
+Without a custom `PolicyMap`, `Session` defaults to `ladder=("browser",)`, `max_attempts=5`, and persists cookies and a per-domain Playwright browser profile directory in `.bkstate`:
 
 ```python
-from bypasskit import Session
+from bypasskit import Session, TurnstileSolver
 
-s = Session()
-r = s.fetch("https://example.com")
-print(r.status, r.url, r.elapsed)
+with Session(solver=TurnstileSolver(), headless=True, state=".bkstate") as s:
+    r = s.fetch("https://example.com")
+    print(r.status, r.url, r.challenge, r.elapsed)
 ```
+
+Set `headless=False` with `ManualSolver()` to interact with the live browser window when solving challenges. On the `"browser"` transport:
+- `GET` requests run through `page.goto()` (applying `headers=` via `set_extra_http_headers`).
+- `POST`/payload requests run through an in-page `fetch()` on the same origin so they share Chrome's cookies and TLS fingerprint.
+- Inside a custom `Solver`, when `transport.name == "browser"`, the Playwright `Page` and `BrowserContext` are available on `transport._page` and `transport._ctx`.
 
 ### HTTP-First with Browser Escalation
 

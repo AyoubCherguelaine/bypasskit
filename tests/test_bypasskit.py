@@ -173,6 +173,17 @@ class TestBrowserTransport(unittest.TestCase):
         self.assertIsNone(tr._pw)
         self.assertIsNone(tr._page)
 
+    def test_clear_stale_singleton_lock_removes_dead_pid_keeps_live_pid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = os.path.join(tmp, "SingletonLock")
+            os.symlink("host-99999999", lock)
+            BrowserTransport._clear_stale_singleton_lock(tmp)
+            self.assertFalse(os.path.lexists(lock))
+
+            os.symlink(f"host-{os.getpid()}", lock)
+            BrowserTransport._clear_stale_singleton_lock(tmp)
+            self.assertTrue(os.path.lexists(lock))
+
 
 class _FakeTransport:
     def __init__(self, name, responses):
