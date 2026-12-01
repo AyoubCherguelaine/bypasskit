@@ -67,6 +67,7 @@ class BrowserTransport:
             opts = dict(
                 user_data_dir=self.user_data_dir,
                 headless=self.headless,
+                chromium_sandbox=not (hasattr(os, "geteuid") and os.geteuid() == 0),
                 viewport={"width": w, "height": h},
                 locale=self.profile.locale,
                 timezone_id=self.profile.timezone,
