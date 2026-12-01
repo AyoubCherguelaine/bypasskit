@@ -13,7 +13,17 @@ A lightweight Python HTTP and browser transport library with policy-driven escal
 
 ## Installation
 
+Install directly from GitHub:
+
 ```bash
+pip install git+https://github.com/AyoubCherguelaine/bypasskit.git
+```
+
+Or clone and install locally in editable mode:
+
+```bash
+git clone https://github.com/AyoubCherguelaine/bypasskit.git
+cd bypasskit
 pip install -e .
 ```
 
